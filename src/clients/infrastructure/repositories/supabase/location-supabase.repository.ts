@@ -70,12 +70,8 @@ export class LocationSupabaseRepository implements LocationRepository {
     if (!data || data.length === 0) {
       return [];
     }
-
-    return Promise.all(
-      (data as LocationModel[]).map((locationModel) =>
-        this.composeLocationEntity(locationModel),
-      ),
-    );
+  
+    return await this.composeLocationEntity(data as LocationModel[]);
   }
 
   async retrieveLocationByClient(
@@ -94,11 +90,7 @@ export class LocationSupabaseRepository implements LocationRepository {
       return [];
     }
 
-    return Promise.all(
-      (data as LocationModel[]).map((locationModel) =>
-        this.composeLocationEntity(locationModel),
-      ),
-    );
+    return await this.composeLocationEntity(data as LocationModel[]);
   }
 
   async retrieveLocationsByCreator(
@@ -117,11 +109,7 @@ export class LocationSupabaseRepository implements LocationRepository {
       return [];
     }
 
-    return Promise.all(
-      (data as LocationModel[]).map((locationModel) =>
-        this.composeLocationEntity(locationModel),
-      ),
-    );
+    return await this.composeLocationEntity(data as LocationModel[]);
   }
 
   async retrieveFurnitureById(id_furniture: string[]): Promise<FurnitureEntity[]> {
@@ -228,43 +216,41 @@ export class LocationSupabaseRepository implements LocationRepository {
     if (postal_code) query.ilike('postal_code', `%${postal_code}%`);
     if (location_name) query.ilike('location_name', `%${location_name}%`);
 
-    if (status_location) 
-      if(status_location.length > 0) query.in('status_location', status_location);
-    
-
-    if (id_creator)
-      if(id_creator.length > 0) query.in('id_creator', id_creator);
-    
-
-    if (id_client) 
-      if(id_client.length > 0) query.in('id_client', id_client);
-    
-
-    if (id_location_type)
-      if(id_location_type.length > 0) query.in('id_location_type', id_location_type);
-    
-    if (nextCreatedAt && nextId) {
-      // Keyset pagination for DESC order: older rows, then UUID tie-breaker.
-      query.or(
-        `created_at.lt."${nextCreatedAt}",and(created_at.eq."${nextCreatedAt}",id_location.lt."${nextId}")`,
-      );
+    if (status_location && status_location.length > 0) {
+      query.in('status_location', status_location);
     }
 
-    query.limit(limit);
-    
+    if (id_creator && id_creator.length > 0) {
+      query.in('id_creator', id_creator);
+    }
+
+    if (id_client && id_client.length > 0) {
+      query.in('id_client', id_client);
+    }
+
+    if (id_location_type && id_location_type.length > 0) {
+      query.in('id_location_type', id_location_type);
+    }
+
+    if (nextCreatedAt && nextId) {
+      // Keyset pagination without internal double quotes
+      query.or(
+        `created_at.lt.${nextCreatedAt},and(created_at.eq.${nextCreatedAt},id_location.lt.${nextId})`
+      );
+    }
+    // Mandatory order for keyset pagination to work deterministically
+    query
+      .order('created_at', { ascending: false })
+      .order('id_location', { ascending: false })
+      .limit(limit);
 
     const { data, error } = await query;
-
     if (error) {
       throw new Error('Failed to list locations: ' + error.message);
     }
 
     const locationModels = data as LocationModel[];
-    const locationEntities = await Promise.all(
-      locationModels.map((locationModel) => this.composeLocationEntity(locationModel)),
-    );
-
-    return locationEntities;
+    return await this.composeLocationEntity(locationModels);
   }
 
   async deleteLocation(id_location: string): Promise<void> {
@@ -361,24 +347,46 @@ export class LocationSupabaseRepository implements LocationRepository {
   }
 
   private async composeLocationEntity(
-    locationModel: LocationModel,
-  ): Promise<LocationEntity> {
-    const [locationTypeModel, locationNotesModel] = await Promise.all([
-      this.retrieveLocationTypeById([locationModel.id_location_type]),
-      this.retrieveLocationNotesByLocationId(locationModel.id_location),
+    locationModels: LocationModel[],
+  ): Promise<LocationEntity[]> {
+    const setLocationTypeSet:Set<string> = new Set<string>(locationModels.map((location) => location.id_location_type));
+    const setLocationNotesTypeSet:Set<string> = new Set<string>(locationModels.map((location) => location.id_location));
+    const locationTypesMap: Map<string, LocationTypeModel> = new Map<string, LocationTypeModel>();
+    const locationNotesMap: Map<string, LocationNoteModel[]> = new Map<string, LocationNoteModel[]>();
+
+    const [locationTypesModel] = await Promise.all([
+      this.retrieveLocationTypeById(Array.from(setLocationTypeSet.values())),
     ]);
 
-    if (locationTypeModel.length === 0) {
-      throw new Error(
-        `Location type with id ${locationModel.id_location_type} does not exist.`,
-      );
-    }
+    const promisesLocationNotes = Array.from(setLocationNotesTypeSet.values()).map((idLocation) => this.retrieveLocationNotesByLocationId(idLocation));
+    const locationNotesModel = await Promise.all(promisesLocationNotes);
 
-    return this.mapper.toDomainObject(
-      locationModel,
-      locationTypeModel[0],
-      locationNotesModel,
-    );
+    locationTypesModel.forEach((locationType) => {
+      locationTypesMap.set(locationType.id_location_type, locationType)
+    });
+
+    locationNotesModel.forEach((locationNotes) => {
+      if (locationNotes.length > 0) 
+        locationNotesMap.set(locationNotes[0].id_location, locationNotes)
+    })
+    
+    return locationModels.map((location) => {
+      const { id_location, id_location_type } = location;
+      const locationType = locationTypesMap.get(id_location_type);
+      const locationNotes = locationNotesMap.get(id_location);
+
+      if (locationType === undefined) {
+        throw new Error(`Error during composing location entity (id: ${id_location}). The location type with id ${id_location_type} doesn't exist.`)
+      }
+
+      return this.mapper.toDomainObject(
+        location,
+        locationType,
+        locationNotes === undefined ? [] : locationNotes,
+      );
+    })
+
+
   }
 
   private async createLocationNotes(
@@ -398,7 +406,6 @@ export class LocationSupabaseRepository implements LocationRepository {
     }
   }
 
-  
   private async retrieveLocationNotesByLocationId(
     id_location: string,
   ): Promise<LocationNoteModel[]> {

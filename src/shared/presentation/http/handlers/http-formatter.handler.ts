@@ -39,7 +39,6 @@ export class httpFormatter {
       if (data.length > limit) { // It means that there is a page in the table.
         data.pop();
         const nextItem: unknown = data[data.length - 1];
-
         if(isRecord(nextItem)) {
           if(id_item_field_name && created_at_field_name) {
             if (typeof nextItem[id_item_field_name] === "string" 
@@ -47,10 +46,11 @@ export class httpFormatter {
               nextItem[created_at_field_name] instanceof Date
               || typeof nextItem[created_at_field_name] === 'string'
             )) {
+              console.log(`Date for next field (${created_at_field_name}): `, nextItem[created_at_field_name])
+              console.log(`id for next field (${id_item_field_name}): `, nextItem[id_item_field_name])
               const createdAtValue = nextItem[created_at_field_name] instanceof Date
                 ? nextItem[created_at_field_name].toISOString()
                 : nextItem[created_at_field_name];
-
               metadataPagination = {
                 limit: limit,
                 id: nextItem[id_item_field_name],
@@ -70,7 +70,6 @@ export class httpFormatter {
       }
     } else metadataPagination = undefined;
     
-
     return {
       message: message,
       data: data,

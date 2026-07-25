@@ -354,7 +354,6 @@ export class ClientsController {
       'id_location',
       'created_at',
     );
-
   }
 
   /**
