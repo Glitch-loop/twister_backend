@@ -304,7 +304,7 @@ export class LocationSupabaseRepository implements LocationRepository {
       const { data, error } = await this.supabase
         .from('location_types')
         .select()
-        .eq('id_location_type', id_location_type);
+        .in('id_location_type', id_location_type);
   
       if (error) {
         throw new Error('Failed to retrieve location type by ID');

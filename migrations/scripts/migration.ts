@@ -1283,14 +1283,14 @@ async function migrateScript() {
     process.env.PUBLIC_TARGET_SUPABASE_ANON_KEY
   );
   
-  // await productProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
-  // await locationProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
-  // await routeRecordsProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
-  // await workDayProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
-  // await transactionProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  await productProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  await locationProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  await routeRecordsProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  await workDayProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  await transactionProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
   
   // Special process
-  await createVisitForTransactions(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
+  // await createVisitForTransactions(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
   
   await inventoryOperationProcess(supabaseOriginDataSource.getClient(), supabaseTargetDataSource.getClient());
 
