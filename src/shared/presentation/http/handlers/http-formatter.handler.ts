@@ -46,8 +46,6 @@ export class httpFormatter {
               nextItem[created_at_field_name] instanceof Date
               || typeof nextItem[created_at_field_name] === 'string'
             )) {
-              console.log(`Date for next field (${created_at_field_name}): `, nextItem[created_at_field_name])
-              console.log(`id for next field (${id_item_field_name}): `, nextItem[id_item_field_name])
               const createdAtValue = nextItem[created_at_field_name] instanceof Date
                 ? nextItem[created_at_field_name].toISOString()
                 : nextItem[created_at_field_name];
