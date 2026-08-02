@@ -9,7 +9,8 @@ import {
   Query,
   ParseArrayPipe, 
   ParseUUIDPipe,
-  ParseIntPipe
+  ParseIntPipe,
+  ParseDatePipe
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -279,6 +280,8 @@ export class ClientsController {
   @ApiQuery({ name: 'colony', required: false, type: String })
   @ApiQuery({ name: 'postal_code', required: false, type: String })
   @ApiQuery({ name: 'location_name', required: false, type: String })
+  @ApiQuery({ name: 'fromDate', required: false, type: String, description: 'Initial limit for searchig between dates (use along with toDate query param).'  })
+	@ApiQuery({ name: 'toDate', required: false, type: String, description: 'Final limit for searchig between dates (use along fromDate query param).'  })
   @ApiQuery({
     name: 'status_location',
     required: false,
@@ -316,6 +319,8 @@ export class ClientsController {
     @Query('colony') colony?: string,
     @Query('postal_code') postal_code?: string,
     @Query('location_name') location_name?: string,
+    @Query('fromDate', new ParseDatePipe({ optional: true })) fromDate?: Date, 
+    @Query('toDate', new ParseDatePipe({ optional: true })) toDate?: Date, 
     @Query('status_location', new ParseArrayPipe({ items: Number, separator: ',', optional: true })) status_location?: number[],
     @Query('id_creator', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_creator?: string[],
     @Query('id_client', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_client?: string[],
@@ -323,6 +328,13 @@ export class ClientsController {
   ): Promise<httpControllerResponse> {
     let next_id: string | undefined = undefined;
     let next_date: string | undefined = undefined;
+
+		let limitToUse: number = 1000;
+		if (limit) {
+			if (limit <= 1000) {
+				limitToUse = limit;
+			}
+		}
 
     const httpRequestFormatter = new httpFormatter();
     const httpResponseFormatter = new httpFormatter();
@@ -334,9 +346,11 @@ export class ClientsController {
     }
 
     const data: LocationDto[] = await this.listLocationsQuery.execute(
-      limit,
+      limitToUse + 1,
       next_date,
       next_id,
+      fromDate,
+      toDate,
       ext_number,
       colony,
       postal_code,
@@ -350,7 +364,7 @@ export class ClientsController {
     return httpResponseFormatter.createResponse(
       'Locations listed successfully.',
       data,
-      limit,
+      limitToUse,
       'id_location',
       'created_at',
     );

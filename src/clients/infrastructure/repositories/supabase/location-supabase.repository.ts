@@ -200,6 +200,8 @@ export class LocationSupabaseRepository implements LocationRepository {
     limit: number,
     nextCreatedAt?: string, 
     nextId?: string,
+    fromDate?: Date,
+		toDate?: Date,
     ext_number?: string,
     colony?: string,
     postal_code?: string,
@@ -211,6 +213,8 @@ export class LocationSupabaseRepository implements LocationRepository {
   ): Promise<LocationEntity[]> {
     const query = this.supabase.from('locations').select();
 
+    if (fromDate) query.gte('created_at', fromDate.toISOString());
+    if (toDate) query.lte('created_at', toDate.toISOString());
     if (ext_number) query.ilike('ext_number', `%${ext_number}%`);
     if (colony) query.ilike('colony', `%${colony}%`);
     if (postal_code) query.ilike('postal_code', `%${postal_code}%`);

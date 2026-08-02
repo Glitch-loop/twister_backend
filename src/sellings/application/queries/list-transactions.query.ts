@@ -34,10 +34,8 @@ export class ListTransactionsQuery {
 			throw new Error('If consulting a page larger than 1, pagination metadata is required.');
 		}
 
-		if (limit) {
-			if (limit <= 1000) {
-				limitToUse = limit + 1;
-			}
+		if (typeof limit === 'number' && limit > 0 && limit <= 1000) {
+			limitToUse = limit;
 		}
 
 		const transactions: TransactionEntity[] = await this.routeTransactionRepository.listTransactions(

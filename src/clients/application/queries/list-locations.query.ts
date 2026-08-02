@@ -24,6 +24,8 @@ export class ListLocationsQuery {
 		limit?: number,
 		nextCreatedAt?: string,
 		nextId?: string,
+		fromDate?: Date,
+		toDate?: Date,
 		ext_number?: string,
 		colony?: string,
 		postal_code?: string,
@@ -40,13 +42,15 @@ export class ListLocationsQuery {
 		}
 
 		if (typeof limit === 'number' && limit > 0 && limit <= 1000) {
-			limitToUse = limit + 1;
+			limitToUse = limit;
 		}
 
 		const locations: LocationEntity[] = await this.locationRepository.listLocations(
 			limitToUse,
 			nextCreatedAt,
 			nextId,
+			fromDate,
+			toDate,
 			ext_number,
 			colony,
 			postal_code,

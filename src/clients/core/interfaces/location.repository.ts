@@ -18,6 +18,8 @@ export abstract class LocationRepository {
     limit: number,
     nextCreatedAt?: string, 
     nextId?: string,
+    fromDate?: Date,
+		toDate?: Date,
     ext_number?: string,
     colony?: string,
     postal_code?: string,
