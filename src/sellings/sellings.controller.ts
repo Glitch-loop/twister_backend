@@ -145,9 +145,17 @@ Considerations:
 		let nextId: string | undefined = undefined;
 		let nextDate: string | undefined = undefined;
 
+		let limitToUse: number = 1000;
+		if (limit) {
+			if (limit <= 1000) {
+				limitToUse = limit;
+			}
+		}
+
 		const httpRequestFormatter = new httpFormatter();
 		const httpResponseFormatter = new httpFormatter();
 
+		
 		if (next_item) {
 			const paginationInformation = httpRequestFormatter.decodingNextItemForPagination(next_item);
 			nextId = paginationInformation.id;
@@ -155,7 +163,7 @@ Considerations:
 		}
 
 		const data: TransactionDto[] = await this.listTransactionsQuery.execute(
-			limit,
+			limitToUse + 1,
 			cfdi,
 			received_amount,
 			transaction_status,
@@ -173,7 +181,7 @@ Considerations:
 		return httpResponseFormatter.createResponse(
 			'Transactions listed successfully.',
 			data,
-			limit,
+			limitToUse,
 			'id_transaction',
 			'created_at',
 		);

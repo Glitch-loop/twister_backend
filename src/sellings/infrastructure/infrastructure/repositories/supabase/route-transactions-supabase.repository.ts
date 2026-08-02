@@ -253,8 +253,8 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
       if (cfdi) query.ilike('cfdi', `%${cfdi}%`);
       if (received_amount !== undefined) query.eq('received_amount', received_amount);
       if (transaction_status && transaction_status.length > 0) query.in('state', transaction_status);
-      // if (fromDate) query.gte('created_at', fromDate.toISOString());
-      // if (toDate) query.lte('created_at', toDate.toISOString());
+      if (fromDate) query.gte('created_at', fromDate.toISOString());
+      if (toDate) query.lte('created_at', toDate.toISOString());
       if (id_location && id_location.length > 0) query.in('id_location', id_location);
       if (id_client && id_client.length > 0) query.in('id_client', id_client);
       if (id_work_day && id_work_day.length > 0) query.in('id_work_day', id_work_day);
