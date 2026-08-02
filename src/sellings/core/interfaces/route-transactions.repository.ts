@@ -22,6 +22,8 @@ export abstract class RouteTransactionRepository {
     cfdi?: string,
     received_amount?: number,
     transaction_status?: number[],
+    fromDate?: Date,
+		toDate?: Date,
     id_location?: string[],
     id_client?: string[],
     id_work_day?: string[],

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseArrayPipe, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseArrayPipe, ParseDatePipe, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import {
 	ApiBody,
 	ApiOkResponse,
@@ -118,7 +118,9 @@ Considerations:
 	@ApiQuery({ name: 'next_item', required: false, type: String, description: 'Opaque cursor for next page.' })
 	@ApiQuery({ name: 'cfdi', required: false, type: String })
 	@ApiQuery({ name: 'received_amount', required: false, type: Number })
-	@ApiQuery({ name: 'transaction_status', required: false, type: Number, isArray: true })
+	@ApiQuery({ name: 'transaction_status', required: false, type: Number, isArray: true, description: 'Searhc transactions with this particular status.'  })
+	@ApiQuery({ name: 'fromDate', required: false, type: String, description: 'Initial limit for searchig between dates (use along with toDate query param).'  })
+	@ApiQuery({ name: 'toDate', required: false, type: String, description: 'Final limit for searchig between dates (use along fromDate query param).'  })
 	@ApiQuery({ name: 'id_location', required: false, type: String, isArray: true })
 	@ApiQuery({ name: 'id_client', required: false, type: String, isArray: true })
 	@ApiQuery({ name: 'id_work_day', required: false, type: String, isArray: true })
@@ -132,6 +134,8 @@ Considerations:
 		@Query('cfdi') cfdi?: string,
 		@Query('received_amount', new ParseIntPipe({ optional: true })) received_amount?: number,
 		@Query('transaction_status', new ParseArrayPipe({ items: Number, separator: ',', optional: true })) transaction_status?: number[],
+		@Query('fromDate', new ParseDatePipe({ optional: true })) fromDate?: Date, 
+		@Query('toDate', new ParseDatePipe({ optional: true })) toDate?: Date, 
 		@Query('id_location', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_location?: string[],
 		@Query('id_client', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_client?: string[],
 		@Query('id_work_day', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_work_day?: string[],
@@ -155,6 +159,8 @@ Considerations:
 			cfdi,
 			received_amount,
 			transaction_status,
+			fromDate,
+			toDate,
 			id_location,
 			id_client,
 			id_work_day,

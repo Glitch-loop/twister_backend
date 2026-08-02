@@ -29,6 +29,8 @@ import { EntityModelMapper } from '@/src/sellings/application/mappers/entity-mod
 
 @Injectable()
 export class RouteTransactionsSupabaseRepository implements RouteTransactionRepository {
+  private static readonly SUPABASE_IN_BATCH_SIZE = 200;
+
   constructor(
     private readonly supabaseDataSource: SupabaseDataSource,
     private readonly mapper: EntityModelMapper,
@@ -237,6 +239,8 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
     cfdi?: string,
     received_amount?: number,
     transaction_status?: number[],
+    fromDate?: Date,
+    toDate?: Date,
     id_location?: string[],
     id_client?: string[],
     id_work_day?: string[],
@@ -249,6 +253,8 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
       if (cfdi) query.ilike('cfdi', `%${cfdi}%`);
       if (received_amount !== undefined) query.eq('received_amount', received_amount);
       if (transaction_status && transaction_status.length > 0) query.in('state', transaction_status);
+      // if (fromDate) query.gte('created_at', fromDate.toISOString());
+      // if (toDate) query.lte('created_at', toDate.toISOString());
       if (id_location && id_location.length > 0) query.in('id_location', id_location);
       if (id_client && id_client.length > 0) query.in('id_client', id_client);
       if (id_work_day && id_work_day.length > 0) query.in('id_work_day', id_work_day);
@@ -312,43 +318,36 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
     const transactionIds = transactionModels.map((transaction) => transaction.id_transaction);
     const paymentMethodIds = [...new Set(transactionModels.map((transaction) => transaction.id_payment_method))];
     const paymentSchemaIds = [...new Set(transactionModels.map((transaction) => transaction.id_payment_schema))];
-
-    const [paymentMethodsResult, paymentSchemasResult, descriptionsResult] = await Promise.all([
-      this.supabase
-        .from('payment_method')
-        .select('*')
-        .in('id_payment_method', paymentMethodIds),
-      this.supabase
-        .from('payment_schema')
-        .select('*')
-        .in('id_payment_schema', paymentSchemaIds),
-      this.supabase
-        .from('transaction_descriptions')
-        .select('*')
-        .in('id_transaction', transactionIds),
+    const [paymentMethodModels, paymentSchemaModels, transactionDescriptionModels] = await Promise.all([
+      this.selectByIdsInBatches<PaymentMethodModel>(
+        'payment_method',
+        'id_payment_method',
+        paymentMethodIds,
+        'Failed to retrieve payment methods for transactions',
+      ),
+      this.selectByIdsInBatches<PaymentSchemaModel>(
+        'payment_schema',
+        'id_payment_schema',
+        paymentSchemaIds,
+        'Failed to retrieve payment schema for transactions',
+      ),
+      this.selectByIdsInBatches<TransactionDescriptionModel>(
+        'transaction_descriptions',
+        'id_transaction',
+        transactionIds,
+        'Failed to retrieve transaction descriptions for transactions',
+      ),
     ]);
 
-    if (paymentMethodsResult.error) {
-      throw new Error(`Failed to retrieve payment methods for transactions: ${paymentMethodsResult.error.message}`);
-    }
-
-    if (paymentSchemasResult.error) {
-      throw new Error(`Failed to retrieve payment schema for transactions: ${paymentSchemasResult.error.message}`);
-    }
-
-    if (descriptionsResult.error) {
-      throw new Error(`Failed to retrieve transaction descriptions for transactions: ${descriptionsResult.error.message}`);
-    }
-
     const paymentMethodsById = new Map<string, PaymentMethodModel>(
-      ((paymentMethodsResult.data ?? []) as PaymentMethodModel[]).map((model) => [
+      paymentMethodModels.map((model) => [
         model.id_payment_method,
         model,
       ]),
     );
 
     const paymentSchemasById = new Map<string, PaymentSchemaModel>(
-      ((paymentSchemasResult.data ?? []) as PaymentSchemaModel[]).map((model) => [
+      paymentSchemaModels.map((model) => [
         model.id_payment_schema,
         model,
       ]),
@@ -356,7 +355,7 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
 
     const descriptionsByTransactionId = new Map<string, TransactionDescriptionModel[]>();
 
-    for (const transactionDescription of (descriptionsResult.data ?? []) as TransactionDescriptionModel[]) {
+    for (const transactionDescription of transactionDescriptionModels) {
       const current = descriptionsByTransactionId.get(transactionDescription.id_transaction) ?? [];
       current.push(transactionDescription);
       descriptionsByTransactionId.set(transactionDescription.id_transaction, current);
@@ -382,6 +381,39 @@ export class RouteTransactionsSupabaseRepository implements RouteTransactionRepo
         transactionDescriptions,
       );
     });
+  }
+
+  private async selectByIdsInBatches<T>(
+    tableName: string,
+    idColumn: string,
+    ids: string[],
+    errorContext: string,
+  ): Promise<T[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    const records: T[] = [];
+
+    for (let index = 0; index < ids.length; index += RouteTransactionsSupabaseRepository.SUPABASE_IN_BATCH_SIZE) {
+      const batchIds = ids.slice(
+        index,
+        index + RouteTransactionsSupabaseRepository.SUPABASE_IN_BATCH_SIZE,
+      );
+
+      const { data, error } = await this.supabase
+        .from(tableName)
+        .select('*')
+        .in(idColumn, batchIds);
+
+      if (error) {
+        throw new Error(`${errorContext}: ${error.message}`);
+      }
+
+      records.push(...((data ?? []) as T[]));
+    }
+
+    return records;
   }
 
 
