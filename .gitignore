@@ -19,6 +19,9 @@ lerna-debug.log*
 /coverage
 /.nyc_output
 
+# Migrations
+/migrations/csv
+
 # IDEs and editors
 /.idea
 .project
