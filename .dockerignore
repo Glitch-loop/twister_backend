@@ -4,6 +4,7 @@ npm-debug.log
 .git
 .gitIgnore
 test
+migrations
 .env
 node_modules
 Dockerfile

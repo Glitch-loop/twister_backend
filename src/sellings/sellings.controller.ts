@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseArrayPipe, ParseDatePipe, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseArrayPipe, ParseDatePipe, ParseUUIDPipe, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import {
 	ApiBody,
 	ApiOkResponse,
@@ -103,7 +103,7 @@ Considerations:
 	@ApiParam({ name: 'id_transaction', description: 'Transaction identifier', type: String })
 	@ApiOkResponse({ description: 'Standardized response with operation message.' })
 	@Patch('/transactions/:id_transaction/cancel')
-	async cancelTransaction(@Param('id_transaction', ParseIntPipe) idTransaction: string): Promise<httpControllerResponse> {
+	async cancelTransaction(@Param('id_transaction', ParseUUIDPipe) idTransaction: string): Promise<httpControllerResponse> {
 		await this.cancelTransactionCommand.execute(idTransaction);
 
 		const httpResponseFormatter = new httpFormatter();
