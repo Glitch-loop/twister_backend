@@ -307,15 +307,15 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 			if (finish_date_work_day_end_range !== undefined) {
 				finishDateFilters.push(`finish_date.lte."${finish_date_work_day_end_range.toISOString()}"`);
 			}
-			if (null_finish_date_work_day) {
-				if (finishDateFilters.length === 0) {
-					query = query.is('finish_date', null);
-				} else {
-					const finishDateRange = finishDateFilters.length === 1
-						? finishDateFilters[0]
-						: `and(${finishDateFilters.join(',')})`;
-					query = query.or(`finish_date.is.null,${finishDateRange}`);
-				}
+			if (null_finish_date_work_day !== undefined) {
+				if (null_finish_date_work_day) query = query.is('finish_date', null);
+				else query = query.not('finish_date', 'is', null);
+				//  else {
+				// 	const finishDateRange = finishDateFilters.length === 1
+				// 		? finishDateFilters[0]
+				// 		: `and(${finishDateFilters.join(',')})`;
+				// 	query = query.or(`finish_date.is.null,${finishDateRange}`);
+				// }
 			} else {
 				if (finish_date_work_day_start_range !== undefined) {
 					query = query.gte('finish_date', finish_date_work_day_start_range.toISOString());
@@ -333,15 +333,15 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 			if (final_pretty_cash_end_range !== undefined) {
 				finalPrettyCashFilters.push(`final_petty_cash.lte.${final_pretty_cash_end_range}`);
 			}
-			if (null_final_pretty_cash) {
-				if (finalPrettyCashFilters.length === 0) {
-					query = query.is('final_petty_cash', null);
-				} else {
-					const finalPrettyCashRange = finalPrettyCashFilters.length === 1
-						? finalPrettyCashFilters[0]
-						: `and(${finalPrettyCashFilters.join(',')})`;
-					query = query.or(`final_petty_cash.is.null,${finalPrettyCashRange}`);
-				}
+			if (null_final_pretty_cash !== undefined) {
+				if (null_final_pretty_cash) query = query.is('final_petty_cash', null);
+				else query = query.not('final_petty_cash', 'is', null);				
+				// else {
+				// 	const finalPrettyCashRange = finalPrettyCashFilters.length === 1
+				// 		? finalPrettyCashFilters[0]
+				// 		: `and(${finalPrettyCashFilters.join(',')})`;
+				// 	query = query.or(`final_petty_cash.is.null,${finalPrettyCashRange}`);
+				// }
 			} else {
 				if (final_pretty_cash_start_range !== undefined) {
 					query = query.gte('final_petty_cash', final_pretty_cash_start_range);
