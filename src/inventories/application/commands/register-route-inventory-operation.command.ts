@@ -51,13 +51,11 @@ export class RegisterRouteInventoryOperationCommand {
     }
 
     /*
-      Design note (07-17-26)
+      Design note (07-17-26) (Why record and inventory operation is valid for this case?)
 
-      At least for produc devoution and final shift inventory operation it's possible to make an inventory 
-      operation on which it's not presented a product devoled at all. 
-
-      In this sense, this document work as evidence that the user did all the workflow that the user must
-      make to accomplish successfully the day.
+      Even thought product devolution may not contain any 'movement', it's possible to 'register' this inventory
+      because it's an evidenve the vendor made his work properly; It possible that the vendor didn't have 
+      any devoluion during the day and this is a mean to notify that.
     */
     // if (inventory_operation_descriptions.length === 0) {
     //   throw new BusinessRuleException('Inventory operation descriptions are required.');
