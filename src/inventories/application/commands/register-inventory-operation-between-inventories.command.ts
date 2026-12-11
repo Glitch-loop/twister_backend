@@ -74,8 +74,8 @@ export class RegisterInventoryOperationBetweenInventoriesCommand {
 			- Final shift inventory (routes):
 				It's possible the user (vendor) sold out the product.
 
-			Both cases share they need to be registered in the database as proper 
-			inventory operations as part of the end of the shift.
+			Both cases need to be registered in the database as proper 
+			inventory operations, as part of finishing the work shift.
 		*/
 
 		// if (inventory_operation_descriptions.length === 0) {

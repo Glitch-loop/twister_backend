@@ -11,6 +11,7 @@ import { RouteInventoryOperationDescriptionDto } from '@/src/inventories/applica
 import { EntityDtoMapper } from '@/src/inventories/application/mappers/entity-dto.mapper';
 
 // Entities
+import { InventoryOperationEntity } from '@/src/inventories/core/entities/inventory-operation.entity';
 import { InventoryConfigurationForOperationEntity } from '@/src/inventories/core/entities/inventory-configuration-for-operation.entity';
 
 // Enums
@@ -24,7 +25,7 @@ import { InventoryOperationDescriptionObjectValue } from '@/src/inventories/core
 
 // Errors
 import { BusinessRuleException } from '@/src/shared/errors/BusinessRuleException';
-import { InventoryOperationEntity } from '../../core/entities/inventory-operation.entity';
+
 
 
 @Injectable()

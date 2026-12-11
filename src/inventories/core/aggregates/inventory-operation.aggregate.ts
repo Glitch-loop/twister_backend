@@ -9,11 +9,11 @@ import { InventoryOperationEntity } from "@/src/inventories/core/entities/invent
 // Enums
 import { MOVEMENT_TYPE_ENUM } from "@/src/inventories/core/enums/movement-type.enum";
 import { INVENTORY_STATE_ENUM } from "@/src/inventories/core/enums/inventory-state-enum";
+import { STOCK_VALIDATION_ENUM } from "@/src/inventories/core/enums/stock-validation.enum";
 import { INVENTORY_CONTEXT_ENUM } from "@/src/inventories/core/enums/inventory-context.enum";
 
 // Shared
 import { BusinessRuleException } from "@/src/shared/errors/BusinessRuleException";
-import { STOCK_VALIDATION_ENUM } from "../enums/stock-validation.enum";
 
 
 export class InventoryOperationAggregate {
