@@ -246,7 +246,7 @@ new_client_confirmation
 
 	@ApiOperation({
 		summary: 'List work days',
-		description: 'Returns a paginated collection of work days with optional filters.',
+		description: 'Returns a paginated collection of work days with optional filters.'
 	})
 	@ApiQuery({ name: 'limit', required: false, type: Number, description: 'Page size (max 1000).' })
 	@ApiQuery({ name: 'next_item', required: false, type: String, description: 'Opaque cursor for next page.' })
@@ -256,9 +256,9 @@ new_client_confirmation
 	@ApiQuery({ name: 'finish_date_work_day_end_range', required: false, type: Date })
 	@ApiQuery({ name: 'final_pretty_cash_start_range', required: false, type: Number })
 	@ApiQuery({ name: 'final_pretty_cash_end_range', required: false, type: Number })
-	@ApiQuery({ name: 'id_route_day', required: false, type: String, isArray: true })
-	@ApiQuery({ name: 'id_user', required: false, type: String, isArray: true })
-	@ApiQuery({ name: 'id_pay_stub', required: false, type: String, isArray: true })
+	@ApiQuery({ name: 'id_route_day', required: false, type: String, isArray: true, description: 'Items separated by ,' })
+	@ApiQuery({ name: 'id_user', required: false, type: String, isArray: true, description: 'Items separated by ,' })
+	@ApiQuery({ name: 'id_pay_stub', required: false, type: String, isArray: true, description: 'Items separated by ,' })
 	@ApiQuery({ name: 'include_null_finish_date_work_day', required: false, type: Boolean })
 	@ApiQuery({ name: 'include_null_final_pretty_cash', required: false, type: Boolean })
 	@ApiOkResponse({ description: 'Standardized paginated response with work day collection.', type: [WorkDayDto] })
