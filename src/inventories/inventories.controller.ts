@@ -384,7 +384,7 @@ ENABLE stock validation.`,
   async retrieveInventoriesById(
     @Body() body: RetrieveInventoriesByIdRequestDto,
   ): Promise<httpControllerResponse> {
-    const data = await this.retrieveInventoriesByIdInventoryQuery.execute(body.id_inventory ?? []);
+    const data = await this.retrieveInventoriesByIdInventoryQuery.execute(body.id_inventories ?? []);
 
     const httpResponseFormatter = new httpFormatter();
     return httpResponseFormatter.createResponse('Inventories retrieved successfully.', data);

@@ -216,7 +216,7 @@ export class LocationSupabaseRepository implements LocationRepository {
     if (fromDate) query.gte('created_at', fromDate.toISOString());
     if (toDate) query.lte('created_at', toDate.toISOString());
     if (ext_number) query.ilike('ext_number', `%${ext_number}%`);
-    if (colony) query.ilike('colony', `%${colony}%`);
+    if (colony) query.like('colony', `%${colony}%`);
     if (postal_code) query.ilike('postal_code', `%${postal_code}%`);
     if (location_name) query.ilike('location_name', `%${location_name}%`);
 
@@ -357,14 +357,14 @@ export class LocationSupabaseRepository implements LocationRepository {
     const setLocationNotesTypeSet:Set<string> = new Set<string>(locationModels.map((location) => location.id_location));
     const locationTypesMap: Map<string, LocationTypeModel> = new Map<string, LocationTypeModel>();
     const locationNotesMap: Map<string, LocationNoteModel[]> = new Map<string, LocationNoteModel[]>();
-
+    
     const [locationTypesModel] = await Promise.all([
-      this.retrieveLocationTypeById(Array.from(setLocationTypeSet.values())),
+      this.retrieveLocationTypeById(Array.from([...setLocationTypeSet])),
     ]);
 
     const promisesLocationNotes = Array.from(setLocationNotesTypeSet.values()).map((idLocation) => this.retrieveLocationNotesByLocationId(idLocation));
     const locationNotesModel = await Promise.all(promisesLocationNotes);
-
+    
     locationTypesModel.forEach((locationType) => {
       locationTypesMap.set(locationType.id_location_type, locationType)
     });

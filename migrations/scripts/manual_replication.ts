@@ -416,26 +416,35 @@ async function replicateFromCsv(): Promise<void> {
 
   const csvPathFromArg = process.argv[2];
   const csvPathFromEnv = process.env.MANUAL_REPLICATION_CSV_PATH;
-  const csvPath = path.resolve(
-    csvPathFromArg ??
-      csvPathFromEnv ??
-      "migrations/csv/twister_manual_backup_20260801_081240.csv",
-  );
 
   console.log(`[Process] Connecting to target database.`);
   const targetDbClient: SupabaseClientType = createClient(targetSupabaseUrl, targetSupabaseAnonKey);
 
-  console.log(`[Process] Reading CSV file: ${csvPath}`);
-  const csvContent = fs.readFileSync(csvPath, "utf8");
-  const csvRows = parseCsv(csvContent)
-    .filter((row) => row.payload.trim().length > 0)
-    .sort((a, b) => {
-      const phaseDiff = Number(a.phase_order) - Number(b.phase_order);
-      if (phaseDiff !== 0) {
-        return phaseDiff;
-      }
-      return Number(a.row_order) - Number(b.row_order);
-    });
+  let allCsvRows: CsvRecord[] = [];
+
+  if (csvPathFromArg || csvPathFromEnv) {
+    const csvPath = path.resolve(csvPathFromArg ?? csvPathFromEnv!);
+    console.log(`[Process] Reading CSV file: ${csvPath}`);
+    const csvContent = fs.readFileSync(csvPath, "utf8");
+    allCsvRows = parseCsv(csvContent).filter((row) => row.payload.trim().length > 0);
+  } else {
+    const csvDir = path.resolve("migrations/csv");
+    const csvFiles = fs.readdirSync(csvDir).filter((f) => f.endsWith(".csv")).sort();
+    console.log(`[Process] Reading ${csvFiles.length} CSV file(s) from: ${csvDir}`);
+    for (const file of csvFiles) {
+      console.log(`[Process] Reading: ${file}`);
+      const csvContent = fs.readFileSync(path.join(csvDir, file), "utf8");
+      allCsvRows.push(...parseCsv(csvContent).filter((row) => row.payload.trim().length > 0));
+    }
+  }
+
+  const csvRows = allCsvRows.sort((a, b) => {
+    const phaseDiff = Number(a.phase_order) - Number(b.phase_order);
+    if (phaseDiff !== 0) {
+      return phaseDiff;
+    }
+    return Number(a.row_order) - Number(b.row_order);
+  });
   
   console.log("[Process] Fetching existing data from target database.")
   const existing = {
@@ -655,6 +664,14 @@ async function replicateFromCsv(): Promise<void> {
       if (!existing.workDayOperations.has(idWorkDayOperation)) {
         if (current_id_work_day === null && parsed.id_work_day === undefined) 
           throw new Error(`Error at moment of replicating day operation with id: ${idWorkDayOperation}. It was not possible to identify the work day operation.`)
+        
+        if (parsed.id_operation_type === undefined 
+        || parsed.id_route_day === undefined
+        || parsed.id_route_transaction === undefined
+        || parsed.id_inventory_operation === undefined
+        || parsed.id_location === undefined
+        || parsed.id_day_operation_dependent === undefined) 
+          throw new Error(`Error at moment of replicating day operation with id: ${idWorkDayOperation}. It has an undefined field ${JSON.stringify(parsed)}`)
 
         const model = new WorkDayOperationHistoricModel(
           parsed.id_operation_type,
@@ -669,6 +686,14 @@ async function replicateFromCsv(): Promise<void> {
           asNullableString(parsed.id_day_operation_dependent),
           idWorkDayOperation,
         );
+
+        console.log("model.id_work_day_operation: ", parsed.id_work_day_operation)
+        console.log("model.id_workday: ", model.id_work_day)
+        console.log("model.id_operation_type: ", model.id_operation_type)
+        console.log("model.id_work_day_operation (null): ", parsed.id_work_day_operation === null)
+        console.log("model.id_workday (null): ", model.id_work_day === null)
+        console.log("model.id_operation_type (null): ", model.id_operation_type === null)
+        
 
         dayOperationRowsToInsert.push(model);
         existing.workDayOperations.add(idWorkDayOperation);

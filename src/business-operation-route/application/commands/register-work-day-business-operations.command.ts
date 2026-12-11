@@ -60,19 +60,20 @@ export class RegisterWorkDayBusinessOperationsCommand {
 		id_work_day_operation?: string;
 		}>,
 	): Promise<void> {
-		const workDays: WorkDayEntity[] = await this.workDayRepository.retrieveWorkDayByWorkDayId([ id_work_day ])
-		if (workDays.length === 0) throw new BusinessRuleException(`Work day with id ${id_work_day} which you are trying to register the route business operations doesn't exist.`);
+		// Retrieving work day model
+		const workDays: WorkDayEntity[] = await this.workDayRepository.retrieveWorkDayByWorkDayId([ id_work_day ]);
+		if (workDays.length === 0) 
+			throw new BusinessRuleException(`Work day with id ${id_work_day} which you are trying to register the route business operations doesn't exist.`);
 		
 		const { id_route_day } = workDays[0];
 		const workDayToAdd:WorkDayAggregate = new WorkDayAggregate(workDays[0]);
-		if (!workDayToAdd.isWorkDayFinished()) throw new BusinessRuleException(`Work day with id ${id_work_day} is already finished. You cannot add business operation to a finished work day.`)
+		if (!workDayToAdd.isWorkDayFinished()) 
+			throw new BusinessRuleException(`Work day with id ${id_work_day} is already finished. You cannot add business operation to a finished work day.`)
 			
-		// Retrieving work day model
+		// Retrieving existing work day operations
 		const currentOperations = await this.workDayRepository.retrieveWorkDayOperationsHistoricByWorkDayId([ id_work_day ]);
-
 		const businessOperationDay = new BusinessOperationDayAggregate(currentOperations);
 
-		// Retrieving existing work day operations
 		const workDaysToConsult: (string|undefined)[] = new_operations.map((operation) => operation.id_work_day_operation)
 		
 		const existingWorkDayOperation: WorkDayOperationHistoricEntity[] = await this.workDayRepository.retrieveWorkDayOperationsHistoricByWorkDayOperationId(
@@ -113,11 +114,13 @@ export class RegisterWorkDayBusinessOperationsCommand {
 		}
 		
 		// Process for integrating prospect of clients 
-		const prospectOfClientOperations = newOperations.filter((operation) => operation.id_operation_type === DAY_OPERATIONS_ENUM.prospect_registration);
+		const prospectOfClientOperations = newOperations
+			.filter((operation) => operation.id_operation_type === DAY_OPERATIONS_ENUM.prospect_registration);
 
 		if (prospectOfClientOperations.length > 0) {
 			prospectOfClientOperations.forEach((newClientRegistry) => {
-				if (newClientRegistry.id_work_day !== id_work_day) throw new BusinessRuleException(`The business operation with id ${newClientRegistry.id_work_day_operation} (type of operation: prospect registration) is invalid. Work days differ. Work day that belongs the prospect of client record: ${newClientRegistry.id_work_day}. Work day of the request: ${id_work_day}`)
+				if (newClientRegistry.id_work_day !== id_work_day) 
+					throw new BusinessRuleException(`The business operation with id ${newClientRegistry.id_work_day_operation} (type of operation: prospect registration) is invalid. Work days differ. Work day that belongs the prospect of client record: ${newClientRegistry.id_work_day}. Work day of the request: ${id_work_day}`)
 			})
 			
 			const routeDay: RouteDayEntity[] = await this.routeRepository.retrieveRouteDay([ id_route_day ]);
@@ -132,7 +135,7 @@ export class RegisterWorkDayBusinessOperationsCommand {
 			const { id_organization_strategy } = organizationStrategy;
 
 			// Organizing prospect of client chronologically 
-			prospectOfClientOperations.sort((firstLocation, secondLocation) => firstLocation.created_at.getDate() - secondLocation.created_at.getDate());
+			prospectOfClientOperations.sort((firstLocation, secondLocation) => firstLocation.created_at.getTime() - secondLocation.created_at.getTime());
 			const currentLocationsInRouteSet = new Set<string>(locations.map((loc) => {return loc.id_location}))
 
 			prospectOfClientOperations.forEach((prospectClientOp) => {
@@ -140,31 +143,38 @@ export class RegisterWorkDayBusinessOperationsCommand {
 				if (prospectClientOp.id_location === undefined || prospectClientOp.id_location === null) throw new BusinessRuleException(`The business operation register prospect of client (with id: ${id_work_day_operation}) doesn't have id location.`);
 				if (currentLocationsInRouteSet.has(prospectClientOp.id_location)) throw new BusinessRuleException(`The location (store) that is trying to add the route has been added previously to the route day.`);
 			});
-
-			if (id_organization_strategy === ROUTE_ORGANIZATION_STRATEGIES_ENUM.AFTER_LAST_VISIT_OPERATION) {
-				const routeDayLocationSet: Map<string, RouteDayLocationObjectValue> = new Map<string, RouteDayLocationObjectValue>();
-
-				// Creating map of the locations
-				/* 
-					Potential bug (07-18-26):
-					If a location appears twice in a route day, this scenario might 
-					cause unexcpected behavior placing a new location in a wrong position.
-
-					This is caused because route day set depends on id_location and not
-					in id_route_day_location (id for that particular location).
-
-					To solve this it is needed to change the id and find the last 
-					visited store based on the placing and not in the store.
+			
+			// Preventing duplicate prospect of client insertion.
+			/*
+				Business rule (10/12/26): A prospect of client is only create once, so, 
+				it's not possible to record twice a prospect of client for the same location.
 
 
-					Due to deadline this design is let as it is.
-				*/
-				for (const location of locations) {
-					const { id_location } = location;
-					routeDayLocationSet.set(id_location, location)
-				}
+				Why this scenario might happen?
+				This scenario might happend because of manual operations. 
+				Since the placing for a new prospect depends on the current state of the route day, 
+				it's possible for when the backend syncs the day operation the route day already have
+				inserted the location (because the manager organized the route before the location gets fully synced).
 
-				for (const newClientOp of prospectOfClientOperations) { 
+
+				Design note (10/12/26): If its implemented a route tracing, it may be possible to detect if the rout day has
+				been changed before the instertion would be made, if so, it might send an notification to make aware the user
+				about this concern.
+			*/
+			const routeDayLocationSet: Map<string, RouteDayLocationObjectValue> = new Map<string, RouteDayLocationObjectValue>();
+			
+			for (const location of locations) {
+				const { id_location } = location;
+				routeDayLocationSet.set(id_location, location)
+			}
+
+			const missingProspectOfClientsToInsert: WorkDayOperationHistoricEntity[] = prospectOfClientOperations.filter((operationDay: WorkDayOperationHistoricEntity) => {
+				return !routeDayLocationSet.has(operationDay.id_location!)
+			});
+
+
+			if (id_organization_strategy === ROUTE_ORGANIZATION_STRATEGIES_ENUM.AFTER_LAST_VISIT_OPERATION) {				
+				for (const newClientOp of missingProspectOfClientsToInsert) { 
 					const { id_location, id_work_day_operation  } = newClientOp;
 					let positionInRouteOfProspectOfClient: number = -1;
 					let isFirstPosition: boolean = false;
@@ -182,16 +192,31 @@ export class RegisterWorkDayBusinessOperationsCommand {
 							}
 							// Find the position of the last visited location
 							const lastVisitedLocation:RouteDayLocationObjectValue | undefined = routeDayLocationSet.get(lastOperation.id_location);
-							if (lastVisitedLocation === undefined) throw new BusinessRuleException(`Error while locating the new prospect of client within the route. Location with id ${lastOperation.id_location} doesn't not belongs to this day.`);
-							
-							positionInRouteOfProspectOfClient = lastVisitedLocation.position_in_route;
+							if (lastVisitedLocation === undefined) {
+								/*
+									Note (10/12/26): This case might happen because the user (manager) changed the route day; He removed the last visited location 
+									before creating the prospect of client. 
+									So, at moment of retrieving the route day, the algorithm tries to look for the last location the vendor
+									visited (made a day operation) before creating the prospect of client, so because the location is not longer part of the
+									route day it falls to this case.
+
+									To handle this, instead of throwing an error, the default answer will be pushing the prospect of client to the last place 
+									of the route day.
+								*/
+								/*
+									Design note (10/12/26): This solution relies on current state of the route day, this works because it follows a simple logic: 
+									if the last location is not longer part of the route day, it appends the location in the last place of the route day.
+									 But the algorithm should be capable of tracing the last location to determine exactly what happened to the locaiton 
+									 and therefore perform better action. 
+								*/
+								positionInRouteOfProspectOfClient = routeDayLocationSet.size + 1; // + 1 For transforming from 0-base to 1-base.
+							} else positionInRouteOfProspectOfClient = lastVisitedLocation.position_in_route;
 						} else {
 							positionInRouteOfProspectOfClient = routeDayLocationSet.size + 1; // + 1 For transforming from 0-base to 1-base.
 						}
-
 					}
 
-					// Updating position of locations
+					// Updating position of locations that are currently in the route day.
 					for (const [idRouteLocation, routeDaylocation] of routeDayLocationSet) {
 						const { id_location, id_owner, id_route_day_location, position_in_route} = routeDaylocation;
 						if (isFirstPosition) {
@@ -221,6 +246,7 @@ export class RegisterWorkDayBusinessOperationsCommand {
 						}
 					}
 
+					// Adding new location to the route day.
 					const idNewRouteDayLocation = this.integrityRepository.generateUUIDv4();
 					routeDayLocationSet.set(
 						idNewRouteDayLocation,
@@ -241,7 +267,7 @@ export class RegisterWorkDayBusinessOperationsCommand {
 
 			} else { // Default route organization: Place new clients at the end of the day.
 				let currentPosition = locations.length + 1; // From 0-base index to 1-base index.
-				for (const newClientOp of prospectOfClientOperations) { 
+				for (const newClientOp of missingProspectOfClientsToInsert) { 
 					const { id_location  } = newClientOp;
 					locations.push(
 						new RouteDayLocationObjectValue(
@@ -257,6 +283,12 @@ export class RegisterWorkDayBusinessOperationsCommand {
 			}
 		}
 		
+		/*
+			Design note (12/10/26): Although a route day location insertion, might not happend for a "unrecorded" day operation, it doesn't
+			imply that this day operation shouldn't be recorded.
+
+			Maybe the insertion is not possible to do it, but the action must be recorded.
+		*/
 		await this.workDayRepository.insertWorkDayHistoric(newOperations);
 
 		newOperations.forEach((newOperation) => {
@@ -268,11 +300,11 @@ export class RegisterWorkDayBusinessOperationsCommand {
 					new ConfirmedClientEvent(id_location)
 				);
 			}
-		})
+		});
 
 		this.eventEmitter.emit(
 			DOMAIN_EVENT_ENUM.BUSINESS_OPERATION_EVENT,
 			newOperations.map((newOperation) => {return this.mapper.toDto(newOperation)})
-		)
+		);
 	}
 }
