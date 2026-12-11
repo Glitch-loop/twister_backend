@@ -5,7 +5,9 @@ import {
 	Get, 
 	Param, 
 	ParseArrayPipe, 
+	ParseBoolPipe,
 	ParseDatePipe, 
+	ParseFloatPipe,
 	ParseIntPipe, 
 	ParseUUIDPipe, 
 	Patch, 
@@ -248,28 +250,38 @@ new_client_confirmation
 	})
 	@ApiQuery({ name: 'limit', required: false, type: Number, description: 'Page size (max 1000).' })
 	@ApiQuery({ name: 'next_item', required: false, type: String, description: 'Opaque cursor for next page.' })
-	@ApiQuery({ name: 'start_date_start_work_day', required: false, type: Date })
-	@ApiQuery({ name: 'end_date_end_work_day', required: false, type: Date })
-	@ApiQuery({ name: 'final_pretty_cash', required: false, type: Number })
+	@ApiQuery({ name: 'start_date_work_day_start_range', required: false, type: Date })
+	@ApiQuery({ name: 'start_date_work_day_end_range', required: false, type: Date })
+	@ApiQuery({ name: 'finish_date_work_day_start_range', required: false, type: Date })
+	@ApiQuery({ name: 'finish_date_work_day_end_range', required: false, type: Date })
+	@ApiQuery({ name: 'final_pretty_cash_start_range', required: false, type: Number })
+	@ApiQuery({ name: 'final_pretty_cash_end_range', required: false, type: Number })
 	@ApiQuery({ name: 'id_route_day', required: false, type: String, isArray: true })
-	@ApiQuery({ name: 'id_vendor', required: false, type: String, isArray: true })
+	@ApiQuery({ name: 'id_user', required: false, type: String, isArray: true })
 	@ApiQuery({ name: 'id_pay_stub', required: false, type: String, isArray: true })
+	@ApiQuery({ name: 'include_null_finish_date_work_day', required: false, type: Boolean })
+	@ApiQuery({ name: 'include_null_final_pretty_cash', required: false, type: Boolean })
 	@ApiOkResponse({ description: 'Standardized paginated response with work day collection.', type: [WorkDayDto] })
 	@Get('/work-days')
 	async listWorkDays(
 		@Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
 		@Query('next_item') next_item?: string,
-		@Query('start_date_start_work_day', new ParseDatePipe({ optional: true })) start_date_start_work_day?: Date,
-		@Query('end_date_end_work_day', new ParseDatePipe({ optional: true })) end_date_end_work_day?: Date,
-		@Query('final_pretty_cash', new ParseIntPipe({ optional: true })) final_pretty_cash?: number,
+		@Query('start_date_work_day_start_range', new ParseDatePipe({ optional: true })) start_date_work_day_start_range?: Date,
+		@Query('start_date_work_day_end_range', new ParseDatePipe({ optional: true })) start_date_work_day_end_range?: Date,
+		@Query('finish_date_work_day_start_range', new ParseDatePipe({ optional: true })) finish_date_work_day_start_range?: Date,
+		@Query('finish_date_work_day_end_range', new ParseDatePipe({ optional: true })) finish_date_work_day_end_range?: Date,
+		@Query('final_pretty_cash_start_range', new ParseFloatPipe({ optional: true })) final_pretty_cash_start_range?: number,
+		@Query('final_pretty_cash_end_range', new ParseFloatPipe({ optional: true })) final_pretty_cash_end_range?: number,
 		@Query('id_route_day', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_route_day?: string[],
-		@Query('id_vendor', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_vendor?: string[],
+		@Query('id_user', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_user?: string[],
 		@Query('id_pay_stub', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_pay_stub?: string[],
+		@Query('include_null_finish_date_work_day', new ParseBoolPipe({ optional: true })) include_null_finish_date_work_day?: boolean,
+		@Query('include_null_final_pretty_cash', new ParseBoolPipe({ optional: true })) include_null_final_pretty_cash?: boolean,
 	): Promise<httpControllerResponse> {
 
 		let next_id: string | undefined;
 		let next_date: string | undefined;
-		let parsedLimit: number | undefined;
+		const parsedLimit = limit ?? 1000;
 
 		const httpRequestFormatter = new httpFormatter();
 
@@ -281,12 +293,17 @@ new_client_confirmation
 
 		const data: WorkDayDto[] = await this.listWorkDayQuery.execute(
 			limit,
-			start_date_start_work_day,
-			end_date_end_work_day,
-			final_pretty_cash,
+			start_date_work_day_start_range,
+			start_date_work_day_end_range,
+			finish_date_work_day_start_range,
+			finish_date_work_day_end_range,
+			final_pretty_cash_start_range,
+			final_pretty_cash_end_range,
 			id_route_day,
-			id_vendor,
+			id_user,
 			id_pay_stub,
+			include_null_finish_date_work_day,
+			include_null_final_pretty_cash,
 			next_date,
 			next_id,
 		);

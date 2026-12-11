@@ -52,7 +52,19 @@ export class StartWorkDayCommand {
 		
 		if (!routeAggregate.validateRouteIsActive()) throw new BusinessRuleException(`You cannot create a new work day because the route with id ${id_route} is innactive.`);
 		
-		const userOpenWorkDays:WorkDayEntity[] = await this.workDayRepository.listWorkDays(1, undefined, null, undefined, undefined, [id_user], undefined, undefined, undefined)
+		const userOpenWorkDays: WorkDayEntity[] = await this.workDayRepository.listWorkDays(
+			1,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+			[id_user],
+			undefined,
+			true,
+		);
 		
 		if (userOpenWorkDays.length > 0) throw new BusinessRuleException(`User with id ${id_user} already have an opened workday. Close the current work day to create a new one for the user.`);
 

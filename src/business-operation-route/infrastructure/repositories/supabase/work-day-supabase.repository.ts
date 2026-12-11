@@ -132,23 +132,33 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 
 	listWorkDays(
 		limit: number,
-		start_date?: Date,
-		end_date?: Date,
-		final_pretty_cash?: number,
+		start_date_work_day_start_range?: Date,
+		start_date_work_day_end_range?: Date,
+		finish_date_work_day_start_range?: Date,
+		finish_date_work_day_end_range?: Date,
+		final_pretty_cash_start_range?: number,
+		final_pretty_cash_end_range?: number,
 		id_route_day?: string[],
-		id_vendor?: string[],
+		id_user?: string[],
 		id_pay_stub?: string[],
+		include_null_finish_date_work_day?: boolean,
+		include_null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
 	): Promise<WorkDayEntity[]> {
 		return this.executeListWorkDays(
 			limit,
-			start_date,
-			end_date,
-			final_pretty_cash,
+			start_date_work_day_start_range,
+			start_date_work_day_end_range,
+			finish_date_work_day_start_range,
+			finish_date_work_day_end_range,
+			final_pretty_cash_start_range,
+			final_pretty_cash_end_range,
 			id_route_day,
-			id_vendor,
+			id_user,
 			id_pay_stub,
+			include_null_finish_date_work_day,
+			include_null_final_pretty_cash,
 			nextCreatedAt,
 			nextId,
 		);
@@ -254,12 +264,17 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 
 	private async executeListWorkDays(
 		limit: number,
-		start_date_start_work_day?: Date,
-		end_date_end_work_day?: Date|null,
-		final_pretty_cash?: number,
+		start_date_work_day_start_range?: Date,
+		start_date_work_day_end_range?: Date,
+		finish_date_work_day_start_range?: Date,
+		finish_date_work_day_end_range?: Date,
+		final_pretty_cash_start_range?: number,
+		final_pretty_cash_end_range?: number,
 		id_route_day?: string[],
-		id_vendor?: string[],
+		id_user?: string[],
 		id_pay_stub?: string[],
+		include_null_finish_date_work_day?: boolean,
+		include_null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
 	): Promise<WorkDayEntity[]> {
@@ -271,13 +286,70 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 				.order('id_work_day', { ascending: false })
 				.limit(limit);
 
-			if (start_date_start_work_day) query = query.gte('start_date', start_date_start_work_day.toISOString());
-			if (end_date_end_work_day !== undefined && end_date_end_work_day !== null) query = query.lte('finish_date', end_date_end_work_day.toISOString());
-			if (end_date_end_work_day === null) query = query.is('finish_date', null);
-			if (final_pretty_cash !== undefined) query = query.eq('final_petty_cash', final_pretty_cash);
+
 			if (id_route_day && id_route_day.length > 0) query = query.in('id_route_day', id_route_day);
-			if (id_vendor && id_vendor.length > 0) query = query.in('id_user', id_vendor);
+			if (id_user && id_user.length > 0) query = query.in('id_user', id_user);
 			if (id_pay_stub && id_pay_stub.length > 0) query = query.in('id_payment_stub', id_pay_stub);
+
+			// About start date of a work day.
+			if (start_date_work_day_start_range !== undefined) {
+				query = query.gte('start_date', start_date_work_day_start_range.toISOString());
+			}
+			if (start_date_work_day_end_range !== undefined) {
+				query = query.lte('start_date', start_date_work_day_end_range.toISOString());
+			}
+
+			// About finish date of a work day.
+			const finishDateFilters: string[] = [];
+			if (finish_date_work_day_start_range !== undefined) {
+				finishDateFilters.push(`finish_date.gte."${finish_date_work_day_start_range.toISOString()}"`);
+			}
+			if (finish_date_work_day_end_range !== undefined) {
+				finishDateFilters.push(`finish_date.lte."${finish_date_work_day_end_range.toISOString()}"`);
+			}
+			if (include_null_finish_date_work_day) {
+				if (finishDateFilters.length === 0) {
+					query = query.is('finish_date', null);
+				} else {
+					const finishDateRange = finishDateFilters.length === 1
+						? finishDateFilters[0]
+						: `and(${finishDateFilters.join(',')})`;
+					query = query.or(`finish_date.is.null,${finishDateRange}`);
+				}
+			} else {
+				if (finish_date_work_day_start_range !== undefined) {
+					query = query.gte('finish_date', finish_date_work_day_start_range.toISOString());
+				}
+				if (finish_date_work_day_end_range !== undefined) {
+					query = query.lte('finish_date', finish_date_work_day_end_range.toISOString());
+				}
+			}
+
+			// About final pretty cash
+			const finalPrettyCashFilters: string[] = [];
+			if (final_pretty_cash_start_range !== undefined) {
+				finalPrettyCashFilters.push(`final_petty_cash.gte.${final_pretty_cash_start_range}`);
+			}
+			if (final_pretty_cash_end_range !== undefined) {
+				finalPrettyCashFilters.push(`final_petty_cash.lte.${final_pretty_cash_end_range}`);
+			}
+			if (include_null_final_pretty_cash) {
+				if (finalPrettyCashFilters.length === 0) {
+					query = query.is('final_petty_cash', null);
+				} else {
+					const finalPrettyCashRange = finalPrettyCashFilters.length === 1
+						? finalPrettyCashFilters[0]
+						: `and(${finalPrettyCashFilters.join(',')})`;
+					query = query.or(`final_petty_cash.is.null,${finalPrettyCashRange}`);
+				}
+			} else {
+				if (final_pretty_cash_start_range !== undefined) {
+					query = query.gte('final_petty_cash', final_pretty_cash_start_range);
+				}
+				if (final_pretty_cash_end_range !== undefined) {
+					query = query.lte('final_petty_cash', final_pretty_cash_end_range);
+				}
+			}
 
 			if (nextCreatedAt && nextId) {
 				query = query.or(
@@ -293,9 +365,7 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 
 			return this.composeWorkDays((data ?? []) as WorkDayModel[]);
 		} catch (error) {
-			throw new Error(
-				`Failed to list work days: ${error instanceof Error ? error.message : String(error)}`,
-			);
+			throw new Error(`Failed to list work days: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 
@@ -321,7 +391,7 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 
 			if (start_date_created_at) query = query.gte('created_at', start_date_created_at.toISOString());
 			if (end_date_created_at) query = query.lte('created_at', end_date_created_at.toISOString());
-			if (id_location !== undefined) query = query.eq('id_location', id_location);
+			if (id_location !== undefined) query = query.in('id_location', id_location);
 			if (id_route_transaction && id_route_transaction.length > 0) query = query.in('id_route_transaction', id_route_transaction);
 			if (id_route_day && id_route_day.length > 0) query = query.in('id_route_day', id_route_day);
 			if (operation_type && operation_type.length > 0) query = query.in('id_operation_type', operation_type);
