@@ -23,14 +23,14 @@ export class ListWorkDayQuery {
 		id_route_day?: string[],
 		id_user?: string[],
 		id_pay_stub?: string[],
-		include_null_finish_date_work_day?: boolean,
-		include_null_final_pretty_cash?: boolean,
+		null_finish_date_work_day?: boolean,
+		null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
 	): Promise<WorkDayDto[]> {
-		const pageLimit = limit ?? 1000;
-		if (!Number.isInteger(pageLimit) || pageLimit < 1 || pageLimit > 1000) {
-			throw new BadRequestException('limit must be an integer between 1 and 1000.');
+		const pageLimit = limit ?? 300;
+		if (!Number.isInteger(pageLimit) || pageLimit < 1 || pageLimit > 300) {
+			throw new BadRequestException('limit must be an integer between 1 and 300.');
 		}
 
 		if ((nextCreatedAt === undefined) !== (nextId === undefined)) {
@@ -95,8 +95,8 @@ export class ListWorkDayQuery {
 			id_route_day,
 			id_user,
 			id_pay_stub,
-			include_null_finish_date_work_day,
-			include_null_final_pretty_cash,
+			null_finish_date_work_day,
+			null_final_pretty_cash,
 			nextCreatedAt,
 			nextId,
 		);

@@ -141,8 +141,8 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 		id_route_day?: string[],
 		id_user?: string[],
 		id_pay_stub?: string[],
-		include_null_finish_date_work_day?: boolean,
-		include_null_final_pretty_cash?: boolean,
+		null_finish_date_work_day?: boolean,
+		null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
 	): Promise<WorkDayEntity[]> {
@@ -157,8 +157,8 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 			id_route_day,
 			id_user,
 			id_pay_stub,
-			include_null_finish_date_work_day,
-			include_null_final_pretty_cash,
+			null_finish_date_work_day,
+			null_final_pretty_cash,
 			nextCreatedAt,
 			nextId,
 		);
@@ -273,8 +273,8 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 		id_route_day?: string[],
 		id_user?: string[],
 		id_pay_stub?: string[],
-		include_null_finish_date_work_day?: boolean,
-		include_null_final_pretty_cash?: boolean,
+		null_finish_date_work_day?: boolean,
+		null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
 	): Promise<WorkDayEntity[]> {
@@ -307,7 +307,7 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 			if (finish_date_work_day_end_range !== undefined) {
 				finishDateFilters.push(`finish_date.lte."${finish_date_work_day_end_range.toISOString()}"`);
 			}
-			if (include_null_finish_date_work_day) {
+			if (null_finish_date_work_day) {
 				if (finishDateFilters.length === 0) {
 					query = query.is('finish_date', null);
 				} else {
@@ -333,7 +333,7 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 			if (final_pretty_cash_end_range !== undefined) {
 				finalPrettyCashFilters.push(`final_petty_cash.lte.${final_pretty_cash_end_range}`);
 			}
-			if (include_null_final_pretty_cash) {
+			if (null_final_pretty_cash) {
 				if (finalPrettyCashFilters.length === 0) {
 					query = query.is('final_petty_cash', null);
 				} else {
@@ -419,6 +419,7 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 	}
 
 	private async composeWorkDays(workDayModels: WorkDayModel[]): Promise<WorkDayEntity[]> {
+		console.log("Composing workDayModels: ", workDayModels)
 		if (workDayModels.length === 0) {
 			return [];
 		}

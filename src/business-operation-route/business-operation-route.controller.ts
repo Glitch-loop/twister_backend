@@ -246,7 +246,10 @@ new_client_confirmation
 
 	@ApiOperation({
 		summary: 'List work days',
-		description: 'Returns a paginated collection of work days with optional filters.'
+		description: `Returns a paginated collection of work days with optional filters.
+		
+		For searching an unfinished day, you have to search records that have finish date and final pretty cash
+		set as nulls, but it was decided to let to search this parameters separately.`
 	})
 	@ApiQuery({ name: 'limit', required: false, type: Number, description: 'Page size (max 1000).' })
 	@ApiQuery({ name: 'next_item', required: false, type: String, description: 'Opaque cursor for next page.' })
@@ -259,8 +262,8 @@ new_client_confirmation
 	@ApiQuery({ name: 'id_route_day', required: false, type: String, isArray: true, description: 'Items separated by ,' })
 	@ApiQuery({ name: 'id_user', required: false, type: String, isArray: true, description: 'Items separated by ,' })
 	@ApiQuery({ name: 'id_pay_stub', required: false, type: String, isArray: true, description: 'Items separated by ,' })
-	@ApiQuery({ name: 'include_null_finish_date_work_day', required: false, type: Boolean })
-	@ApiQuery({ name: 'include_null_final_pretty_cash', required: false, type: Boolean })
+	@ApiQuery({ name: 'null_finish_date_work_day', required: false, type: Boolean, description: 'To make a search looking for unfinished days' })
+	@ApiQuery({ name: 'null_final_pretty_cash', required: false, type: Boolean, description: 'To make a search looking for unfinished days' })
 	@ApiOkResponse({ description: 'Standardized paginated response with work day collection.', type: [WorkDayDto] })
 	@Get('/work-days')
 	async listWorkDays(
@@ -275,8 +278,8 @@ new_client_confirmation
 		@Query('id_route_day', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_route_day?: string[],
 		@Query('id_user', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_user?: string[],
 		@Query('id_pay_stub', new ParseArrayPipe({ items: String, separator: ',', optional: true })) id_pay_stub?: string[],
-		@Query('include_null_finish_date_work_day', new ParseBoolPipe({ optional: true })) include_null_finish_date_work_day?: boolean,
-		@Query('include_null_final_pretty_cash', new ParseBoolPipe({ optional: true })) include_null_final_pretty_cash?: boolean,
+		@Query('null_finish_date_work_day', new ParseBoolPipe({ optional: true })) null_finish_date_work_day?: boolean,
+		@Query('null_final_pretty_cash', new ParseBoolPipe({ optional: true })) null_final_pretty_cash?: boolean,
 	): Promise<httpControllerResponse> {
 
 		let next_id: string | undefined;
@@ -302,8 +305,8 @@ new_client_confirmation
 			id_route_day,
 			id_user,
 			id_pay_stub,
-			include_null_finish_date_work_day,
-			include_null_final_pretty_cash,
+			null_finish_date_work_day,
+			null_final_pretty_cash,
 			next_date,
 			next_id,
 		);

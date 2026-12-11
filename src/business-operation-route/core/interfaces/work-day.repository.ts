@@ -24,8 +24,8 @@ export abstract class WorkDayRepository {
 		id_route_day?: string[],
 		id_user?: string[],
 		id_pay_stub?: string[],
-		include_null_finish_date_work_day?: boolean,
-		include_null_final_pretty_cash?: boolean,
+		null_finish_date_work_day?: boolean,
+		null_final_pretty_cash?: boolean,
 		nextCreatedAt?: string,
 		nextId?: string,
   ): Promise<WorkDayEntity[]>;
