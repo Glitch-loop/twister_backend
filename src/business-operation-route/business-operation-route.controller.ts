@@ -248,13 +248,14 @@ new_client_confirmation
 		summary: 'List work days',
 		description: `Returns a paginated collection of work days with optional filters.
 		
-		Considerations:
-		- For searching an unfinished day, you have to search records that have finish date and final pretty cash
-		set as nulls, but for this endpoint, it was decided to let to search this parameters separately.
-		- If you decided to search by null and you have parameters in the endpoint that corresponds 
-		(null_finish_date_work_day -> <start_date_work_day_end_range, finish_date_work_day_end_range> 
-		and null_final_pretty_cash -> <start_date_work_day_start_range, start_date_work_day_end_range>):
-		The endpoint will take the null searching over the params which they correspond.`
+Considerations:
+- For searching an unfinished day, you have to search records that have finish date and final pretty cash
+set as nulls, but for this endpoint, it was decided to let to search this parameters separately.
+		
+- If you decided to search by null and you have parameters in the endpoint that corresponds 
+(null_finish_date_work_day -> <start_date_work_day_end_range, finish_date_work_day_end_range> 
+and null_final_pretty_cash -> <start_date_work_day_start_range, start_date_work_day_end_range>):
+The endpoint will take the null searching over the params which they correspond.`
 	})
 	@ApiQuery({ name: 'limit', required: false, type: Number, description: 'Page size (max 1000).' })
 	@ApiQuery({ name: 'next_item', required: false, type: String, description: 'Opaque cursor for next page.' })
