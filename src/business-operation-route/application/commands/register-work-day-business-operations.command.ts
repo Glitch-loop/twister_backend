@@ -136,12 +136,10 @@ export class RegisterWorkDayBusinessOperationsCommand {
 
 			// Organizing prospect of client chronologically 
 			prospectOfClientOperations.sort((firstLocation, secondLocation) => firstLocation.created_at.getTime() - secondLocation.created_at.getTime());
-			const currentLocationsInRouteSet = new Set<string>(locations.map((loc) => {return loc.id_location}))
 
 			prospectOfClientOperations.forEach((prospectClientOp) => {
 				const { id_work_day_operation } = prospectClientOp;
 				if (prospectClientOp.id_location === undefined || prospectClientOp.id_location === null) throw new BusinessRuleException(`The business operation register prospect of client (with id: ${id_work_day_operation}) doesn't have id location.`);
-				if (currentLocationsInRouteSet.has(prospectClientOp.id_location)) throw new BusinessRuleException(`The location (store) that is trying to add the route has been added previously to the route day.`);
 			});
 			
 			// Preventing duplicate prospect of client insertion.
