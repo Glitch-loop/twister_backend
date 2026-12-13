@@ -182,13 +182,16 @@ export class ReverseInventoryMovementCommand {
 		&& targetInventory.inventory_context === INVENTORY_CONTEXT_ENUM.CLIENT_VIRTUAL) {
 			/*
 				Design notes (07-18-26)
+				Justification of inventory cancelations during a work day.
+				A reverse operation is valid because the vendor has the will of visiting a previously 
+				visited client (in the same workday) for performing a cancelation. i.e: 
+				The client has a way for comunicating to the vendor, it asks to return because he 
+				detected a wrong operation in the transaction, so the vendor attends the petition
+				canceling (therefore reversing) the operation and making a new one.
 
-				This is valid at any time because the user has the freedom for go back to the user
-				once the user has been visted previously.
 
-				The unique constraint should be that if the user tries to cancel a inventory 
-				operation of a finished workday. This is not possible since that workday has been
-				completed.
+				The constrait comes when the user would want to cancel an inventory operation 
+				for a finished workday; This is not possible since the workday has ben finished.
 			*/
 			return;
 		}
@@ -197,15 +200,30 @@ export class ReverseInventoryMovementCommand {
 
 		const involvedInventoryIds = new Set<string>([id_inventory_origin, id_inventory_target]);
 
-		for (const id_inventory of involvedInventoryIds) {
-			const latestOperation = await this.retrieveLatestOperationForInventory(id_inventory);
+		/*
+			Note (12/13/26): About last involved inventory operation validation.
 
-			if (latestOperation && latestOperation.id_inventory_operation !== id_inventory_operation) {
-				throw new BusinessRuleException(
-					`Inventory operation ${id_inventory_operation} cannot be reversed because it is not the latest operation affecting inventory ${id_inventory}. Latest operation is ${latestOperation.id_inventory_operation}.`,
-				);
-			}
-		}
+			Right now, the module of 'inventories' are not finished, being just a little module (precursor)
+			for the formal module for inventories.
+
+			Because the backend doesn't provide a feasble way of sinchronize historical information (that information that is being 
+			synced a long time ago from when it was created) and the fact that this module is not completed at all that it 
+			was decided to comment this validation.
+		*/
+
+		/*
+			TODO (12/13/26):
+			Implement a way for syncronize operations out of its time for handling those cases which couldn't be syncronized at time.
+		*/
+		// for (const id_inventory of involvedInventoryIds) {
+		// 	const latestOperation = await this.retrieveLatestOperationForInventory(id_inventory);
+
+		// 	if (latestOperation && latestOperation.id_inventory_operation !== id_inventory_operation) {
+		// 		throw new BusinessRuleException(
+		// 			`Inventory operation ${id_inventory_operation} cannot be reversed because it is not the latest operation affecting inventory ${id_inventory}. Latest operation is ${latestOperation.id_inventory_operation}.`,
+		// 		);
+		// 	}
+		// }
 	}
 
 	private async retrieveLatestOperationForInventory(
