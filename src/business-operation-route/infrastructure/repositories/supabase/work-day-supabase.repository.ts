@@ -419,7 +419,6 @@ export class WorkDaySupabaseRepository implements WorkDayRepository {
 	}
 
 	private async composeWorkDays(workDayModels: WorkDayModel[]): Promise<WorkDayEntity[]> {
-		console.log("Composing workDayModels: ", workDayModels)
 		if (workDayModels.length === 0) {
 			return [];
 		}
